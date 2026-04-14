@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ScriptForge</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════
+   DESIGN TOKENS — Pure B&W Editorial
+══════════════════════════════════ */
+:root {
+  --black:   #0A0A0A;
+  --ink:     #1A1A1A;
+  --coal:    #2C2C2C;
+  --stone:   #4A4A4A;
+  --ash:     #888888;
+  --silver:  #B8B8B8;
+  --cloud:   #E0E0E0;
+  --snow:    #F4F4F4;
+  --white:   #FFFFFF;
+
+  --border:  #D0D0D0;
+  --border-dark: #3A3A3A;
+
+  /* highlight palette */
+  --hl-yellow: #FFE066;
+  --hl-green:  #B8F5B8;
+  --hl-blue:   #B8E4FF;
+  --hl-pink:   #FFB8D9;
+  --hl-orange: #FFD0A0;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  --r: 6px;
+  --r-lg: 10px;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow: 0 4px 20px rgba(0,0,0,0.12);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.18);
+}
+
+/* ══════════════════════════════════  RESET  ══ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-body);
+  background: var(--white);
+  color: var(--ink);
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--cloud); border-radius: 2px; }
+
+/* ══════════════════════════════════  SIDEBAR  ══ */
+#sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--black);
+  color: var(--white);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  z-index: 200;
+}
+
+.sidebar-logo {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo-word {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--white);
+}
+
+.logo-word em {
+  font-style: normal;
+  color: var(--silver);
+  font-weight: 700;
+}
+
+.btn-sidebar-close {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--silver);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.sidebar-new {
+  margin: 12px;
+}
+
+.btn-new {
+  width: 100%;
+  background: var(--white);
+  color: var(--black);
+  border: none;
+  border-radius: var(--r);
+  padding: 10px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: opacity 0.15s;
+}
+
+.btn-new:hover { opacity: 0.85; }
+
+.sidebar-search-wrap {
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.sidebar-search {
+  width: 100%;
+  background: var(--coal);
+  border: 1px solid var(--border-dark);
+  border-radius: var(--r);
+  padding: 8px 10px 8px 32px;
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 13px;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 10px center;
+  transition: border-color 0.15s;
+}
+
+.sidebar-search:focus { border-color: var(--silver); }
+.sidebar-search::placeholder { color: var(--stone); }
+
+.sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.sidebar-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--stone);
+  padding: 8px 8px 4px;
+  font-family: var(--font-mono);
+}
+
+.s-item {
+  padding: 9px 10px;
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background 0.12s;
+  margin-bottom: 1px;
+  border-left: 2px solid transparent;
+}
+
+.s-item:hover { background: var(--coal); }
+.s-item.active { background: var(--coal); border-left-color: var(--white); }
+
+.s-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.s-item-meta {
+  font-size: 10px;
+  color: var(--stone);
+  font-family: var(--font-mono);
+}
+
+.sidebar-empty-state {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--stone);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ══════════════════════════════════  OVERLAY (mobile sidebar bg)  ══ */
+#sidebarOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 190;
+}
+
+/* ══════════════════════════════════  MAIN  ══ */
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--white);
+  min-width: 0;
+}
+
+/* ══════════════════════════════════  TOPBAR  ══ */
+.topbar {
+  height: 52px;
+  min-height: 52px;
+  background: var(--white);
+  border-bottom: 2px solid var(--black);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.btn-menu {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--r);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.topbar-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+  flex: 1;
+}
+
+.topbar-title input {
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+  width: 100%;
+}
+
+.topbar-title input::placeholder { color: var(--silver); }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+.save-pill {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: var(--ash);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.save-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--cloud);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.save-dot.dirty { background: #F5A623; }
+.save-dot.saved { background: #27AE60; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r);
+  padding: 7px 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  white-space: nowrap;
+}
+
+.btn-ghost {
+  background: none;
+  border: 1.5px solid var(--border);
+  color: var(--stone);
+}
+
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+
+.btn-solid {
+  background: var(--black);
+  color: var(--white);
+}
+
+.btn-solid:hover { background: var(--coal); }
+
+.btn-back {
+  background: none;
+  border: 1.5px solid var(--border);
+  color: var(--stone);
+  border-radius: var(--r);
+  padding: 6px 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+
+.btn-back:hover { border-color: var(--ink); color: var(--ink); }
+
+/* Export dropdown */
+.export-wrap { position: relative; }
+
+.export-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--white);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-lg);
+  padding: 6px;
+  min-width: 170px;
+  box-shadow: 4px 4px 0 var(--black);
+  z-index: 100;
+}
+
+.export-menu.open { display: block; }
+
+.exp-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--coal);
+  transition: background 0.12s;
+}
+
+.exp-item:hover { background: var(--snow); color: var(--black); }
+
+.exp-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--snow);
+  color: var(--ash);
+  border: 1px solid var(--border);
+}
+
+/* ══════════════════════════════════  DASHBOARD  ══ */
+#dashboard {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 24px;
+}
+
+.dash-head {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--black);
+}
+
+.dash-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--black);
+  margin-bottom: 6px;
+}
+
+.dash-head p {
+  font-size: 14px;
+  color: var(--ash);
+  max-width: 420px;
+}
+
+.stats-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  border: 1.5px solid var(--black);
+  border-radius: var(--r-lg);
+  padding: 14px 20px;
+  flex: 1;
+  min-width: 100px;
+  box-shadow: 3px 3px 0 var(--black);
+}
+
+.stat-n {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--black);
+  line-height: 1;
+}
+
+.stat-l {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--ash);
+  margin-top: 4px;
+  font-family: var(--font-mono);
+}
+
+.section-heading {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--ash);
+  margin-bottom: 14px;
+}
+
+.scripts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.sc-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  background: var(--white);
+}
+
+.sc-card:hover {
+  border-color: var(--black);
+  box-shadow: 4px 4px 0 var(--black);
+  transform: translate(-2px, -2px);
+}
+
+.sc-card-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--black);
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+
+.sc-card-preview {
+  font-size: 13px;
+  color: var(--ash);
+  margin-bottom: 14px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sc-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sc-date {
+  font-size: 11px;
+  color: var(--silver);
+  font-family: var(--font-mono);
+}
+
+.sc-card-btns {
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.sc-card:hover .sc-card-btns { opacity: 1; }
+
+.sc-btn {
+  width: 28px; height: 28px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  color: var(--ash);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.12s;
+}
+
+.sc-btn:hover { border-color: var(--black); color: var(--black); }
+.sc-btn.del:hover { border-color: #C0392B; color: #C0392B; background: #FFF5F5; }
+
+.empty-grid {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--silver);
+}
+
+.empty-grid h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--cloud);
+  margin-bottom: 8px;
+}
+
+.empty-grid p { font-size: 14px; margin-bottom: 20px; }
+
+/* ══════════════════════════════════  EDITOR  ══ */
+#editor {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.editor-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 20px 60px;
+}
+
+/* Progress bar */
+.prog-wrap {
+  margin-bottom: 20px;
+}
+
+.prog-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.prog-label {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--ash);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.prog-pct {
+  font-size: 13px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.prog-track {
+  height: 3px;
+  background: var(--cloud);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%;
+  background: var(--black);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* Step sections */
+.step-sec {
+  border: 1.5px solid var(--black);
+  border-radius: var(--r-lg);
+  margin-bottom: 16px;
+  overflow: hidden;
+  box-shadow: 3px 3px 0 var(--black);
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  cursor: pointer;
+  background: var(--black);
+  user-select: none;
+  transition: background 0.12s;
+}
+
+.step-head:hover { background: var(--coal); }
+
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--silver);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.step-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+  flex: 1;
+  letter-spacing: 0.3px;
+}
+
+.step-sub {
+  font-size: 11px;
+  color: var(--stone);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.step-chevron {
+  color: var(--silver);
+  font-size: 11px;
+  transition: transform 0.25s;
+}
+
+.step-sec.closed .step-chevron { transform: rotate(-90deg); }
+
+.step-body {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--white);
+}
+
+.step-sec.closed .step-body { display: none; }
+
+/* tip box */
+.tip {
+  background: var(--snow);
+  border-left: 3px solid var(--black);
+  padding: 10px 12px;
+  border-radius: 0 var(--r) var(--r) 0;
+  font-size: 12.5px;
+  color: var(--stone);
+  line-height: 1.5;
+}
+
+/* form elements */
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.f-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--ash);
+  font-family: var(--font-mono);
+}
+
+.f-input {
+  background: var(--snow);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 9px 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+
+.f-input:focus { border-color: var(--black); background: var(--white); }
+.f-input::placeholder { color: var(--silver); font-style: italic; }
+
+/* ── Contenteditable "textarea" ── */
+.f-editable {
+  background: var(--snow);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  min-height: 76px;
+  line-height: 1.6;
+  transition: border-color 0.15s;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.f-editable.tall { min-height: 110px; }
+.f-editable.xl   { min-height: 140px; }
+
+.f-editable:focus { border-color: var(--black); background: var(--white); }
+.f-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--silver);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* sub-title bar */
+.sub-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Checklist */
+.checklist { display: flex; flex-direction: column; gap: 6px; }
+
+.ck-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r);
+  background: var(--snow);
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--stone);
+  transition: all 0.12s;
+  user-select: none;
+}
+
+.ck-item:hover { border-color: var(--black); color: var(--ink); }
+.ck-item.checked { color: var(--ink); border-color: var(--black); background: var(--white); }
+
+.ck-box {
+  width: 17px; height: 17px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  transition: all 0.12s;
+  background: var(--white);
+}
+
+.ck-item.checked .ck-box { background: var(--black); border-color: var(--black); color: var(--white); }
+
+/* Pills */
+.pills { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.pill {
+  padding: 5px 13px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  color: var(--stone);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.pill:hover { border-color: var(--black); color: var(--ink); }
+.pill.on { background: var(--black); color: var(--white); border-color: var(--black); }
+
+/* Para blocks */
+.para-blocks { display: flex; flex-direction: column; gap: 10px; }
+
+.para-block {
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.para-block-head {
+  background: var(--snow);
+  border-bottom: 1.5px solid var(--border);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.para-block-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ash);
+}
+
+.type-pills { display: flex; gap: 5px; flex: 1; }
+
+.type-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  color: var(--ash);
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: var(--font-mono);
+}
+
+.type-pill.uniq { border-color: var(--black); color: var(--black); background: var(--white); font-weight: 700; }
+.type-pill.norm { color: var(--silver); }
+
+.para-rm {
+  background: none;
+  border: none;
+  color: var(--silver);
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: all 0.12s;
+}
+
+.para-rm:hover { background: #FFF5F5; color: #C0392B; }
+
+.para-block-body {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: var(--white);
+}
+
+.btn-add-para {
+  width: 100%;
+  background: none;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r);
+  padding: 11px;
+  color: var(--silver);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+}
+
+.btn-add-para:hover { border-color: var(--black); color: var(--ink); }
+
+/* Research rows */
+.res-rows { display: flex; flex-direction: column; gap: 7px; }
+
+.res-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 28px;
+  gap: 7px;
+  align-items: center;
+}
+
+.rm-btn {
+  width: 28px; height: 28px;
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  color: var(--silver);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: all 0.12s;
+}
+
+.rm-btn:hover { border-color: #C0392B; color: #C0392B; background: #FFF5F5; }
+
+.btn-add-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r);
+  padding: 6px 12px;
+  color: var(--silver);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-add-row:hover { border-color: var(--black); color: var(--ink); }
+
+/* R-method buttons */
+.r-methods { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.r-btn {
+  padding: 6px 14px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  color: var(--stone);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.r-btn:hover { border-color: var(--black); color: var(--ink); }
+.r-btn.on { background: var(--black); color: var(--white); border-color: var(--black); }
+
+/* ══════════════════════════════════
+   HIGHLIGHT TOOLBAR
+══════════════════════════════════ */
+#hlBar {
+  position: fixed;
+  z-index: 9999;
+  display: none;
+  background: var(--black);
+  border-radius: 8px;
+  padding: 7px 10px;
+  gap: 6px;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+  pointer-events: all;
+}
+
+#hlBar.visible { display: flex; }
+
+.hl-label {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--silver);
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+
+.hl-swatch {
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.12s, border-color 0.12s;
+  flex-shrink: 0;
+}
+
+.hl-swatch:hover { transform: scale(1.25); border-color: var(--white); }
+
+.hl-clear {
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  background: none;
+  border: 2px solid var(--stone);
+  color: var(--silver);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+
+.hl-clear:hover { border-color: var(--white); color: var(--white); }
+
+.hl-custom-wrap {
+  position: relative;
+  width: 22px; height: 22px;
+}
+
+.hl-custom-btn {
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  border: 2px solid var(--stone);
+  cursor: pointer;
+  transition: transform 0.12s;
+  display: block;
+}
+
+.hl-custom-btn:hover { transform: scale(1.25); border-color: var(--white); }
+
+.hl-color-input {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ══════════════════════════════════  TOAST  ══ */
+#toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--black);
+  color: var(--white);
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  z-index: 9000;
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap;
+}
+
+#toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* ══════════════════════════════════  DIALOG  ══ */
+.dlg-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.dlg-overlay.open { display: flex; }
+
+.dlg {
+  background: var(--white);
+  border: 2px solid var(--black);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  max-width: 340px;
+  width: 100%;
+  box-shadow: 5px 5px 0 var(--black);
+}
+
+.dlg h3 { font-family: var(--font-display); font-size: 18px; font-weight: 900; margin-bottom: 8px; }
+.dlg p { font-size: 13px; color: var(--ash); margin-bottom: 20px; line-height: 1.5; }
+
+.dlg-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+.btn-cancel {
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 7px 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--stone);
+  transition: all 0.12s;
+}
+
+.btn-cancel:hover { border-color: var(--black); color: var(--ink); }
+
+.btn-confirm-del {
+  background: #C0392B;
+  color: var(--white);
+  border: none;
+  border-radius: var(--r);
+  padding: 7px 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.btn-confirm-del:hover { background: #922B21; }
+
+/* ══════════════════════════════════  RESPONSIVE  ══ */
+@media (max-width: 720px) {
+  body { display: block; }
+
+  #sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 100dvh;
+    transform: translateX(-100%);
+    width: min(280px, 85vw);
+  }
+
+  #sidebar.open { transform: translateX(0); }
+  #sidebarOverlay.open { display: block; }
+
+  .btn-sidebar-close { display: block; }
+  .btn-menu { display: flex; }
+
+  #main {
+    height: 100dvh;
+    position: fixed;
+    inset: 0;
+  }
+
+  .topbar { padding: 0 12px; gap: 8px; }
+
+  .save-pill { display: none; }
+
+  .topbar-title input { font-size: 15px; }
+
+  .field-2 { grid-template-columns: 1fr; }
+
+  .para-block-body { grid-template-columns: 1fr; }
+
+  .res-row { grid-template-columns: 1fr 28px; }
+
+  .res-row .f-input:first-child { grid-column: 1/-1; margin-bottom: -4px; }
+
+  #dashboard { padding: 16px; }
+
+  .dash-head { margin-bottom: 20px; padding-bottom: 16px; }
+
+  .stats-row { gap: 8px; }
+
+  .stat { padding: 12px 14px; }
+
+  .stat-n { font-size: 26px; }
+
+  .scripts-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .sc-card-btns { opacity: 1; }
+
+  .sc-card { padding: 14px; }
+
+  .editor-scroll { padding: 14px 14px 80px; }
+
+  .step-sec { box-shadow: 2px 2px 0 var(--black); }
+
+  .btn { padding: 7px 11px; font-size: 12px; }
+
+  .export-menu { right: -10px; min-width: 150px; }
+
+  #hlBar { padding: 6px 8px; gap: 5px; }
+  .hl-swatch, .hl-clear, .hl-custom-btn { width: 20px; height: 20px; }
+}
+
+@media (max-width: 380px) {
+  .scripts-grid { grid-template-columns: 1fr; }
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.sc-card { animation: fadeUp 0.3s ease both; }
+.sc-card:nth-child(1) { animation-delay:.03s }
+.sc-card:nth-child(2) { animation-delay:.06s }
+.sc-card:nth-child(3) { animation-delay:.09s }
+.sc-card:nth-child(4) { animation-delay:.12s }
+.sc-card:nth-child(5) { animation-delay:.15s }
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<div id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-word">Script<em>Forge</em></div>
+    <button class="btn-sidebar-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <div class="sidebar-new">
+    <button class="btn-new" onclick="newScript()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Script
+    </button>
+  </div>
+  <div class="sidebar-search-wrap">
+    <input class="sidebar-search" type="text" placeholder="Search scripts…" oninput="filterSidebar(this.value)">
+  </div>
+  <div class="sidebar-list">
+    <div class="sidebar-section-label">Your Scripts</div>
+    <div id="sidebarItems"></div>
+  </div>
+</div>
+
+<div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ══ MAIN ══ -->
+<div id="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="btn-menu" onclick="openSidebar()">☰</button>
+    <div class="topbar-title" id="topbarTitle">
+      <span>ScriptForge</span>
+    </div>
+    <div class="topbar-actions" id="topbarActions">
+      <button class="btn btn-solid" onclick="newScript()">+ New</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="dash-head">
+      <h1>Your Scripts</h1>
+      <p>Build viral YouTube scripts using the 4-Step Framework.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n" id="statTotal">0</div><div class="stat-l">Total</div></div>
+      <div class="stat"><div class="stat-n" id="statWeek">0</div><div class="stat-l">This Week</div></div>
+      <div class="stat"><div class="stat-n" id="statDone">0</div><div class="stat-l">Complete</div></div>
+    </div>
+    <div class="section-heading">All Scripts</div>
+    <div class="scripts-grid" id="scriptsGrid"></div>
+  </div>
+
+  <!-- EDITOR -->
+  <div id="editor">
+    <div class="editor-scroll" id="editorScroll">
+
+      <!-- Progress -->
+      <div class="prog-wrap">
+        <div class="prog-row">
+          <span class="prog-label">Completion</span>
+          <span class="prog-pct" id="progPct">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      </div>
+
+      <!-- PRE-STEP -->
+      <div class="step-sec" id="sPre">
+        <div class="step-head" onclick="toggleSec('sPre')">
+          <span class="step-num">Pre-Step</span>
+          <span class="step-name">Packaging</span>
+          <span class="step-sub">Before you write</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="tip">⚡ Lock these 3 things before touching the script. Great script + bad packaging = flop.</div>
+          <div class="field-2">
+            <div class="field">
+              <label class="f-label">Video Idea / Topic</label>
+              <input class="f-input" id="f_idea" placeholder="What's the video about?" oninput="dirty()">
+            </div>
+            <div class="field">
+              <label class="f-label">Title</label>
+              <input class="f-input" id="f_title_text" placeholder="Exact title — clear expectation" oninput="dirty()">
+            </div>
+          </div>
+          <div class="field">
+            <label class="f-label">Thumbnail Concept</label>
+            <input class="f-input" id="f_thumbnail" placeholder="What will viewer SEE? What emotion?" oninput="dirty()">
+          </div>
+          <div class="sub-bar">✅ Packaging Checklist</div>
+          <div class="checklist">
+            <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Title and thumbnail match the video content</div>
+            <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Viewer expectation is crystal clear from packaging</div>
+            <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Idea is strong enough without a great script</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div class="step-sec" id="s1">
+        <div class="step-head" onclick="toggleSec('s1')">
+          <span class="step-num">Step 1</span>
+          <span class="step-name">Hook</span>
+          <span class="step-sub">First 30 sec</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="sub-bar">🎯 1A — Click Confirmation <small style="font-family:var(--font-mono);font-size:10px;color:var(--silver)"> First 3–6 sec</small></div>
+          <div class="tip">Confirm what they clicked for — say it or show it within 6 seconds.</div>
+          <div class="field">
+            <label class="f-label">Spoken Click Confirmation Line</label>
+            <div class="f-editable" id="f_click_confirmation" contenteditable="true" data-placeholder="Write the exact line that confirms what they clicked for…" oninput="dirty()"></div>
+          </div>
+          <div class="field">
+            <label class="f-label">Visual Confirmation</label>
+            <input class="f-input" id="f_visual_confirmation" placeholder="B-roll, text overlay, graphic on screen…" oninput="dirty()">
+          </div>
+
+          <div class="sub-bar">🔥 1B — Curiosity Gap <small style="font-family:var(--font-mono);font-size:10px;color:var(--silver)"> Sec 6–30</small></div>
+          <div class="tip">Tease enough to make them stay — don't give the answer yet.</div>
+          <div class="field">
+            <label class="f-label">Method</label>
+            <div class="pills" id="methodPills">
+              <button class="pill" onclick="selectPill(this,'f_curiosity_method')">😨 FOMO</button>
+              <button class="pill" onclick="selectPill(this,'f_curiosity_method')">🤝 Relatability</button>
+              <button class="pill" onclick="selectPill(this,'f_curiosity_method')">⚠️ Fear</button>
+              <button class="pill" onclick="selectPill(this,'f_curiosity_method')">❓ Question</button>
+              <button class="pill" onclick="selectPill(this,'f_curiosity_method')">🔄 Pattern Interrupt</button>
+            </div>
+            <input type="hidden" id="f_curiosity_method">
+          </div>
+          <div class="field">
+            <label class="f-label">Curiosity Gap Lines</label>
+            <div class="f-editable tall" id="f_curiosity_lines" contenteditable="true" data-placeholder="Write the tease lines — open the gap without closing it…" oninput="dirty()"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step-sec" id="s2">
+        <div class="step-head" onclick="toggleSec('s2')">
+          <span class="step-num">Step 2</span>
+          <span class="step-name">Research</span>
+          <span class="step-sub">Shock Value</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="tip">⚡ Shock Value = gap between YOUR knowledge and AUDIENCE knowledge. Bigger gap = better retention.</div>
+          <div class="field">
+            <label class="f-label">Research Method</label>
+            <div class="r-methods">
+              <button class="r-btn" onclick="selectRMethod(this,'Consuming')">📥 Consuming</button>
+              <button class="r-btn" onclick="selectRMethod(this,'Doing')">🛠️ Doing</button>
+              <button class="r-btn" onclick="selectRMethod(this,'Analyzing')">🔬 Analyzing</button>
+            </div>
+            <input type="hidden" id="f_research_method">
+          </div>
+          <div class="sub-bar">📊 Sources & Shock Points</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 28px;gap:7px;margin-bottom:4px">
+            <span class="f-label">Source</span>
+            <span class="f-label">Unique Shock Point</span>
+            <span></span>
+          </div>
+          <div class="res-rows" id="resRows"></div>
+          <button class="btn-add-row" onclick="addResRow()">＋ Add Source</button>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step-sec" id="s3">
+        <div class="step-head" onclick="toggleSec('s3')">
+          <span class="step-num">Step 3</span>
+          <span class="step-name">Body</span>
+          <span class="step-sub">Retention Dance</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="tip">⚡ Alternate UNIQUE and NORMAL info. Never stack all your best points at the end.</div>
+
+          <div class="sub-bar">📐 3A — Framing</div>
+          <div class="field">
+            <label class="f-label">Point Order (strongest → normal → stronger…)</label>
+            <div class="f-editable" id="f_point_order" contenteditable="true" data-placeholder="List your points in retention-dance order…" oninput="dirty()"></div>
+          </div>
+
+          <div class="sub-bar">📝 3B — Paragraphs (Context → Detail → Challenge → Climax)</div>
+          <div class="para-blocks" id="paraBlocks"></div>
+          <button class="btn-add-para" onclick="addPara()">＋ Add Paragraph Block</button>
+
+          <div class="sub-bar">🔗 3C — Sub-hooks / Transitions</div>
+          <div class="tip">Every ~3 min: tell them what they expected WON'T happen, then give a reason to stay.</div>
+          <div class="field-2">
+            <div class="field">
+              <label class="f-label">Sub-hook 1 → (P1 to P2)</label>
+              <div class="f-editable" id="f_subhook1" contenteditable="true" data-placeholder="Bridge between point 1 and 2…" oninput="dirty()"></div>
+            </div>
+            <div class="field">
+              <label class="f-label">Sub-hook 2 → (P2 to P3)</label>
+              <div class="f-editable" id="f_subhook2" contenteditable="true" data-placeholder="Bridge between point 2 and 3…" oninput="dirty()"></div>
+            </div>
+          </div>
+          <div class="sub-bar">⚡ 3D — Pattern Interrupts</div>
+          <div class="field">
+            <label class="f-label">Planned Interrupts</label>
+            <div class="f-editable" id="f_pattern_interrupts" contenteditable="true" data-placeholder="Unexpected lines, callbacks, memes, tonal shifts…" oninput="dirty()"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step-sec" id="s4">
+        <div class="step-head" onclick="toggleSec('s4')">
+          <span class="step-num">Step 4</span>
+          <span class="step-name">Outro</span>
+          <span class="step-sub">Loop Trap</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="tip">⚡ Don't beg for likes/subs. Summarize + create a NEW need that leads to your next video.</div>
+          <div class="sub-bar">📋 4A — Summary</div>
+          <div class="field">
+            <label class="f-label">Summarize All Key Points (4–6 lines)</label>
+            <div class="f-editable xl" id="f_summary" contenteditable="true" data-placeholder="Tight summary of every key point so viewer remembers…" oninput="dirty()"></div>
+          </div>
+          <div class="sub-bar">🪤 4B — Loop Trap</div>
+          <div class="tip">What's the ONE thing the viewer still doesn't know? Point them to next video.</div>
+          <div class="field">
+            <label class="f-label">The Gap / Open Question</label>
+            <div class="f-editable" id="f_loop_gap" contenteditable="true" data-placeholder="What does the viewer still need after this video?" oninput="dirty()"></div>
+          </div>
+          <div class="field">
+            <label class="f-label">Next Video Title / Link</label>
+            <input class="f-input" id="f_next_video" placeholder="Which video does the loop trap point to?" oninput="dirty()">
+          </div>
+        </div>
+      </div>
+
+      <!-- CHECKLIST -->
+      <div class="step-sec" id="sCheck">
+        <div class="step-head" onclick="toggleSec('sCheck')">
+          <span class="step-num">Final</span>
+          <span class="step-name">Script Review</span>
+          <span class="step-sub">Before publishing</span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <div class="field-2">
+            <div>
+              <div class="sub-bar" style="margin-bottom:8px">🛫 Pre-Flight</div>
+              <div class="checklist">
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Packaging locked (idea + title + thumb)</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Research done — shock value is high</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Point order follows retention dance</div>
+              </div>
+            </div>
+            <div>
+              <div class="sub-bar" style="margin-bottom:8px">✈️ Script Review</div>
+              <div class="checklist">
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Click confirmation in first 6 sec</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Curiosity gap in first 30 sec</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Each para: context→detail→challenge→climax</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Sub-hooks between every major point</div>
+                <div class="ck-item" onclick="toggleCk(this)"><div class="ck-box">✓</div> Outro: summary + loop trap (no sub-begging)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /editor-scroll -->
+  </div><!-- /editor -->
+
+</div><!-- /main -->
+
+<!-- HIGHLIGHT TOOLBAR -->
+<div id="hlBar">
+  <span class="hl-label">Mark</span>
+  <div class="hl-swatch" style="background:var(--hl-yellow)" title="Yellow" onclick="applyHL('#FFE066')"></div>
+  <div class="hl-swatch" style="background:var(--hl-green)"  title="Green"  onclick="applyHL('#B8F5B8')"></div>
+  <div class="hl-swatch" style="background:var(--hl-blue)"   title="Blue"   onclick="applyHL('#B8E4FF')"></div>
+  <div class="hl-swatch" style="background:var(--hl-pink)"   title="Pink"   onclick="applyHL('#FFB8D9')"></div>
+  <div class="hl-swatch" style="background:var(--hl-orange)" title="Orange" onclick="applyHL('#FFD0A0')"></div>
+  <div class="hl-custom-wrap" title="Custom color">
+    <div class="hl-custom-btn"></div>
+    <input type="color" class="hl-color-input" value="#FFFF00" oninput="applyHL(this.value)">
+  </div>
+  <button class="hl-clear" title="Remove highlight" onclick="removeHL()">✕</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- CONFIRM DIALOG -->
+<div class="dlg-overlay" id="dlgOverlay">
+  <div class="dlg">
+    <h3 id="dlgTitle">Delete Script?</h3>
+    <p id="dlgMsg">This cannot be undone.</p>
+    <div class="dlg-btns">
+      <button class="btn-cancel" onclick="closeDlg()">Cancel</button>
+      <button class="btn-confirm-del" onclick="doConfirm()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let CUR_ID = null;
+let IS_DIRTY = false;
+let CONFIRM_CB = null;
+let SEARCH_Q = '';
+let AUTO_SAVE;
+let SAVED_SEL = null; // saved selection for highlight
+
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+const DB = {
+  getAll() { try { return JSON.parse(localStorage.getItem('sf2') || '[]'); } catch { return []; } },
+  put(s) {
+    const all = DB.getAll();
+    const i = all.findIndex(x => x.id === s.id);
+    if (i >= 0) all[i] = s; else all.unshift(s);
+    localStorage.setItem('sf2', JSON.stringify(all));
+  },
+  get(id) { return DB.getAll().find(s => s.id === id) || null; },
+  del(id) { localStorage.setItem('sf2', JSON.stringify(DB.getAll().filter(s => s.id !== id))); },
+  genId() { return 'sf_' + Date.now() + '_' + Math.random().toString(36).slice(2,6); }
+};
+
+function blank(id) {
+  return {
+    id: id || DB.genId(),
+    title: 'Untitled Script',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    data: {
+      idea:'', title_text:'', thumbnail:'',
+      click_confirmation:'', visual_confirmation:'',
+      curiosity_method:'', curiosity_lines:'',
+      research_method:'',
+      research_rows:[{source:'',shock:''},{source:'',shock:''}],
+      point_order:'',
+      paragraphs:[
+        {unique:true,context:'',detail:'',challenge:'',climax:''},
+        {unique:false,context:'',detail:'',challenge:'',climax:''},
+        {unique:true,context:'',detail:'',challenge:'',climax:''}
+      ],
+      subhook1:'', subhook2:'', pattern_interrupts:'',
+      summary:'', loop_gap:'', next_video:''
+    }
+  };
+}
+
+// ══════════════════════════════════════════
+//  VIEWS
+// ══════════════════════════════════════════
+function showDash() {
+  CUR_ID = null;
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('editor').style.display = 'none';
+  setTopbarDash();
+  renderDash();
+  renderSidebar();
+  closeSidebar();
+}
+
+function showEditor(id) {
+  CUR_ID = id;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('editor').style.display = 'flex';
+  loadEditor(id);
+  renderSidebar();
+  closeSidebar();
+  setTopbarEditor(id);
+}
+
+function setTopbarDash() {
+  document.getElementById('topbarTitle').innerHTML = '<span>ScriptForge</span>';
+  document.getElementById('topbarActions').innerHTML = `<button class="btn btn-solid" onclick="newScript()">+ New</button>`;
+}
+
+function setTopbarEditor(id) {
+  const s = DB.get(id);
+  document.getElementById('topbarTitle').innerHTML =
+    `<button class="btn-back" onclick="goBack()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15,18 9,12 15,6"/></svg> Back</button>
+     <input id="scriptTitleInput" value="${esc(s ? s.title : '')}" placeholder="Script Title…" oninput="onTitleInput(this.value)" autocomplete="off">`;
+  document.getElementById('topbarActions').innerHTML = `
+    <div class="save-pill"><div class="save-dot" id="saveDot"></div><span id="saveLabel">Saved</span></div>
+    <button class="btn btn-ghost" onclick="saveNow()">Save</button>
+    <div class="export-wrap">
+      <button class="btn btn-solid" onclick="toggleExport()">Export ▾</button>
+      <div class="export-menu" id="exportMenu">
+        <div class="exp-item" onclick="expPDF()">📄 Export PDF <span class="exp-tag">PDF</span></div>
+        <div class="exp-item" onclick="expDOCX()">📝 Export DOCX <span class="exp-tag">DOCX</span></div>
+        <div class="exp-item" onclick="expTXT()">📃 Export TXT <span class="exp-tag">TXT</span></div>
+        <div class="exp-item" onclick="expJSON()">🗂️ Export JSON <span class="exp-tag">JSON</span></div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDash() {
+  const all = DB.getAll();
+  const q = SEARCH_Q.toLowerCase();
+  const list = q ? all.filter(s => s.title.toLowerCase().includes(q) || (s.data.idea||'').toLowerCase().includes(q)) : all;
+
+  const now = new Date();
+  const wk = new Date(now - 7*86400000);
+  document.getElementById('statTotal').textContent = all.length;
+  document.getElementById('statWeek').textContent  = all.filter(s => new Date(s.createdAt) > wk).length;
+  document.getElementById('statDone').textContent  = all.filter(s => s.data.idea && s.data.click_confirmation && s.data.summary).length;
+
+  const grid = document.getElementById('scriptsGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-grid" style="grid-column:1/-1">
+      <h2>${q?'NO RESULTS':'NO SCRIPTS'}</h2>
+      <p>${q?'Try a different search.':'Start your first viral script.'}</p>
+      ${!q?`<button class="btn btn-solid" onclick="newScript()">Create Script</button>`:''}
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(s => `
+    <div class="sc-card" onclick="showEditor('${s.id}')">
+      <div class="sc-card-title">${esc(s.title)}</div>
+      <div class="sc-card-preview">${esc(s.data.idea || s.data.title_text || 'No description yet…')}</div>
+      <div class="sc-card-foot">
+        <span class="sc-date">${fmtDate(s.updatedAt)}</span>
+        <div class="sc-card-btns">
+          <button class="sc-btn" title="Duplicate" onclick="event.stopPropagation();dupScript('${s.id}')">📋</button>
+          <button class="sc-btn del" title="Delete" onclick="event.stopPropagation();askDel('${s.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════
+function renderSidebar() {
+  const all = DB.getAll();
+  const q = SEARCH_Q.toLowerCase();
+  const list = q ? all.filter(s => s.title.toLowerCase().includes(q)) : all;
+  const el = document.getElementById('sidebarItems');
+  if (!list.length) {
+    el.innerHTML = `<div class="sidebar-empty-state">${q ? 'No matches.' : 'No scripts yet.'}</div>`;
+    return;
+  }
+  el.innerHTML = list.map(s => `
+    <div class="s-item ${CUR_ID===s.id?'active':''}" onclick="showEditor('${s.id}')">
+      <div class="s-item-title">${esc(s.title)}</div>
+      <div class="s-item-meta">${fmtDate(s.updatedAt)}</div>
+    </div>`).join('');
+}
+
+function filterSidebar(q) {
+  SEARCH_Q = q;
+  if (document.getElementById('dashboard').style.display !== 'none') renderDash();
+  renderSidebar();
+}
+
+// ══════════════════════════════════════════
+//  EDITOR LOAD
+// ══════════════════════════════════════════
+function loadEditor(id) {
+  const s = DB.get(id);
+  if (!s) return;
+  const d = s.data;
+
+  setVal('f_idea', d.idea);
+  setVal('f_title_text', d.title_text);
+  setVal('f_thumbnail', d.thumbnail);
+  setHtml('f_click_confirmation', d.click_confirmation || '');
+  setVal('f_visual_confirmation', d.visual_confirmation);
+  setHtml('f_curiosity_lines', d.curiosity_lines || '');
+  setHtml('f_point_order', d.point_order || '');
+  setHtml('f_subhook1', d.subhook1 || '');
+  setHtml('f_subhook2', d.subhook2 || '');
+  setHtml('f_pattern_interrupts', d.pattern_interrupts || '');
+  setHtml('f_summary', d.summary || '');
+  setHtml('f_loop_gap', d.loop_gap || '');
+  setVal('f_next_video', d.next_video);
+
+  // curiosity method pills
+  document.querySelectorAll('#methodPills .pill').forEach(p => p.classList.remove('on'));
+  if (d.curiosity_method) {
+    document.querySelectorAll('#methodPills .pill').forEach(p => {
+      if (p.textContent.trim().endsWith(d.curiosity_method.split(' ').slice(-1)[0])) p.classList.add('on');
+    });
+  }
+  document.getElementById('f_curiosity_method').value = d.curiosity_method || '';
+
+  // research method
+  document.querySelectorAll('.r-btn').forEach(b => b.classList.remove('on'));
+  if (d.research_method) {
+    document.querySelectorAll('.r-btn').forEach(b => {
+      if (b.textContent.includes(d.research_method)) b.classList.add('on');
+    });
+  }
+  document.getElementById('f_research_method').value = d.research_method || '';
+
+  // research rows
+  const resRows = document.getElementById('resRows');
+  resRows.innerHTML = '';
+  (d.research_rows || []).forEach(r => addResRow(r));
+
+  // paragraphs
+  const pb = document.getElementById('paraBlocks');
+  pb.innerHTML = '';
+  (d.paragraphs || []).forEach((p, i) => pb.appendChild(makePara(i, p)));
+
+  setDirty(false);
+  updateProg();
+}
+
+// ══════════════════════════════════════════
+//  EDITOR COLLECT
+// ══════════════════════════════════════════
+function collectData() {
+  const paras = [];
+  document.querySelectorAll('.para-block').forEach(block => {
+    const isUniq = block.querySelector('.type-pill.uniq') !== null;
+    paras.push({
+      unique: isUniq,
+      context:   getEditable(block, 'context'),
+      detail:    getEditable(block, 'detail'),
+      challenge: getEditable(block, 'challenge'),
+      climax:    getEditable(block, 'climax')
+    });
+  });
+
+  const resRows = [];
+  document.querySelectorAll('.res-row').forEach(row => {
+    resRows.push({
+      source: row.querySelector('[data-res="source"]').value,
+      shock:  row.querySelector('[data-res="shock"]').value
+    });
+  });
+
+  return {
+    idea:              getVal('f_idea'),
+    title_text:        getVal('f_title_text'),
+    thumbnail:         getVal('f_thumbnail'),
+    click_confirmation: getHtml('f_click_confirmation'),
+    visual_confirmation: getVal('f_visual_confirmation'),
+    curiosity_method:  document.getElementById('f_curiosity_method').value,
+    curiosity_lines:   getHtml('f_curiosity_lines'),
+    research_method:   document.getElementById('f_research_method').value,
+    research_rows:     resRows,
+    point_order:       getHtml('f_point_order'),
+    paragraphs:        paras,
+    subhook1:          getHtml('f_subhook1'),
+    subhook2:          getHtml('f_subhook2'),
+    pattern_interrupts: getHtml('f_pattern_interrupts'),
+    summary:           getHtml('f_summary'),
+    loop_gap:          getHtml('f_loop_gap'),
+    next_video:        getVal('f_next_video')
+  };
+}
+
+function getEditable(parent, key) {
+  const el = parent.querySelector(`[data-pfield="${key}"]`);
+  return el ? el.innerHTML : '';
+}
+
+// ══════════════════════════════════════════
+//  SAVE
+// ══════════════════════════════════════════
+function saveNow() {
+  if (!CUR_ID) return;
+  const s = DB.get(CUR_ID) || blank(CUR_ID);
+  const titleEl = document.getElementById('scriptTitleInput');
+  s.title = (titleEl ? titleEl.value : s.title) || 'Untitled Script';
+  s.data = collectData();
+  s.updatedAt = new Date().toISOString();
+  DB.put(s);
+  setDirty(false);
+  renderSidebar();
+  toast('✓ Saved');
+}
+
+function dirty() { setDirty(true); schedAuto(); updateProg(); }
+
+function setDirty(v) {
+  IS_DIRTY = v;
+  const dot   = document.getElementById('saveDot');
+  const label = document.getElementById('saveLabel');
+  if (!dot) return;
+  dot.className = 'save-dot ' + (v ? 'dirty' : 'saved');
+  if (label) label.textContent = v ? 'Unsaved' : 'Saved';
+}
+
+function schedAuto() {
+  clearTimeout(AUTO_SAVE);
+  AUTO_SAVE = setTimeout(() => { if (IS_DIRTY && CUR_ID) saveNow(); }, 2000);
+}
+
+function onTitleInput(v) { dirty(); }
+
+function goBack() {
+  if (IS_DIRTY) saveNow();
+  showDash();
+}
+
+// ══════════════════════════════════════════
+//  PROGRESS
+// ══════════════════════════════════════════
+function updateProg() {
+  const keys = ['f_idea','f_title_text','f_thumbnail','f_click_confirmation','f_curiosity_lines','f_summary','f_loop_gap'];
+  const extra = ['f_curiosity_method','f_research_method'];
+  let filled = 0, total = keys.length + extra.length + 1;
+  keys.forEach(k => { if (getHtmlOrVal(k)) filled++; });
+  extra.forEach(k => { const el = document.getElementById(k); if (el && el.value) filled++; });
+  if ([...document.querySelectorAll('.para-block')].some(b => {
+    const c = b.querySelector('[data-pfield="context"]'); return c && c.textContent.trim();
+  })) filled++;
+  const pct = Math.round(filled/total*100);
+  const pEl = document.getElementById('progPct');
+  const fEl = document.getElementById('progFill');
+  if (pEl) pEl.textContent = pct + '%';
+  if (fEl) fEl.style.width = pct + '%';
+}
+
+function getHtmlOrVal(id) {
+  const el = document.getElementById(id);
+  if (!el) return '';
+  return el.contentEditable === 'true' ? el.textContent.trim() : el.value.trim();
+}
+
+// ══════════════════════════════════════════
+//  PARA BLOCKS
+// ══════════════════════════════════════════
+function makePara(idx, data) {
+  const div = document.createElement('div');
+  div.className = 'para-block';
+  const isU = data ? data.unique : idx % 2 === 0;
+  div.innerHTML = `
+    <div class="para-block-head">
+      <span class="para-block-num">P${idx+1}</span>
+      <div class="type-pills">
+        <button class="type-pill ${isU?'uniq':''}" onclick="setParaType(this,'unique')">🔥 Unique</button>
+        <button class="type-pill ${!isU?'norm':''}" onclick="setParaType(this,'normal')">📖 Normal</button>
+      </div>
+      <button class="para-rm" onclick="this.closest('.para-block').remove();renumParas();dirty()" title="Remove">×</button>
+    </div>
+    <div class="para-block-body">
+      <div class="field">
+        <label class="f-label">Context</label>
+        <div class="f-editable" contenteditable="true" data-pfield="context" data-placeholder="Set the backstory…" oninput="dirty()">${data?data.context||'':''}</div>
+      </div>
+      <div class="field">
+        <label class="f-label">Detail</label>
+        <div class="f-editable" contenteditable="true" data-pfield="detail" data-placeholder="Key information / insight…" oninput="dirty()">${data?data.detail||'':''}</div>
+      </div>
+      <div class="field">
+        <label class="f-label">Challenge</label>
+        <div class="f-editable" contenteditable="true" data-pfield="challenge" data-placeholder="Conflict / problem / twist…" oninput="dirty()">${data?data.challenge||'':''}</div>
+      </div>
+      <div class="field">
+        <label class="f-label">Climax</label>
+        <div class="f-editable" contenteditable="true" data-pfield="climax" data-placeholder="Punchline / revelation…" oninput="dirty()">${data?data.climax||'':''}</div>
+      </div>
+    </div>`;
+  return div;
+}
+
+function addPara() {
+  const pb = document.getElementById('paraBlocks');
+  const n = pb.querySelectorAll('.para-block').length;
+  pb.appendChild(makePara(n, {unique: n%2===0, context:'', detail:'', challenge:'', climax:''}));
+  dirty();
+}
+
+function renumParas() {
+  document.querySelectorAll('.para-block').forEach((b, i) => {
+    const num = b.querySelector('.para-block-num');
+    if (num) num.textContent = `P${i+1}`;
+  });
+}
+
+function setParaType(btn, type) {
+  const pills = btn.closest('.type-pills').querySelectorAll('.type-pill');
+  pills.forEach(p => p.classList.remove('uniq','norm'));
+  btn.classList.add(type === 'unique' ? 'uniq' : 'norm');
+  dirty();
+}
+
+// ══════════════════════════════════════════
+//  RESEARCH ROWS
+// ══════════════════════════════════════════
+function addResRow(data) {
+  const rows = document.getElementById('resRows');
+  const div = document.createElement('div');
+  div.className = 'res-row';
+  div.innerHTML = `
+    <input class="f-input" data-res="source" placeholder="YouTube, book, article, exp…" value="${esc(data?data.source:'')}" oninput="dirty()">
+    <input class="f-input" data-res="shock" placeholder="What unique info did you find?" value="${esc(data?data.shock:'')}" oninput="dirty()">
+    <button class="rm-btn" onclick="this.closest('.res-row').remove();dirty()" title="Remove">×</button>`;
+  rows.appendChild(div);
+}
+
+// ══════════════════════════════════════════
+//  PILLS
+// ══════════════════════════════════════════
+function selectPill(btn, hiddenId) {
+  btn.closest('.pills').querySelectorAll('.pill').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById(hiddenId).value = btn.textContent.trim().replace(/^[\u{1F000}-\u{1FFFF}]|\S+\s/u,'').trim();
+  dirty();
+}
+
+function selectRMethod(btn, method) {
+  document.querySelectorAll('.r-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('f_research_method').value = method;
+  dirty();
+}
+
+// ══════════════════════════════════════════
+//  STEP TOGGLE
+// ══════════════════════════════════════════
+function toggleSec(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('closed');
+}
+
+// ══════════════════════════════════════════
+//  CHECKLIST
+// ══════════════════════════════════════════
+function toggleCk(el) { el.classList.toggle('checked'); }
+
+// ══════════════════════════════════════════
+//  SCRIPTS ACTIONS
+// ══════════════════════════════════════════
+function newScript() {
+  const s = blank();
+  DB.put(s);
+  showEditor(s.id);
+}
+
+function dupScript(id) {
+  const s = DB.get(id);
+  if (!s) return;
+  const c = JSON.parse(JSON.stringify(s));
+  c.id = DB.genId();
+  c.title += ' (Copy)';
+  c.createdAt = c.updatedAt = new Date().toISOString();
+  DB.put(c);
+  renderDash();
+  renderSidebar();
+  toast('📋 Duplicated');
+}
+
+function askDel(id) {
+  const s = DB.get(id);
+  document.getElementById('dlgTitle').textContent = 'Delete Script?';
+  document.getElementById('dlgMsg').textContent = `"${s?s.title:'Script'}" will be permanently deleted.`;
+  CONFIRM_CB = () => {
+    DB.del(id);
+    if (CUR_ID === id) showDash();
+    else { renderDash(); renderSidebar(); }
+    toast('Deleted');
+  };
+  document.getElementById('dlgOverlay').classList.add('open');
+}
+
+function doConfirm() { CONFIRM_CB && CONFIRM_CB(); closeDlg(); }
+function closeDlg() { document.getElementById('dlgOverlay').classList.remove('open'); }
+
+// ══════════════════════════════════════════
+//  SIDEBAR MOBILE
+// ══════════════════════════════════════════
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT MENU
+// ══════════════════════════════════════════
+function toggleExport() {
+  const m = document.getElementById('exportMenu');
+  if (m) m.classList.toggle('open');
+}
+
+document.addEventListener('click', e => {
+  const m = document.getElementById('exportMenu');
+  if (m && !e.target.closest('.export-wrap')) m.classList.remove('open');
+});
+
+// ══════════════════════════════════════════
+//  HIGHLIGHT SYSTEM
+// ══════════════════════════════════════════
+let hlBarVisible = false;
+
+function getPlainText(el) {
+  return el.textContent || el.innerText || '';
+}
+
+document.addEventListener('mouseup', onSelectionChange);
+document.addEventListener('touchend', () => setTimeout(onSelectionChange, 150));
+
+function onSelectionChange() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+    hideHlBar();
+    return;
+  }
+  // Check if selection is inside a contenteditable
+  const anchor = sel.anchorNode;
+  let el = anchor && anchor.nodeType === 3 ? anchor.parentElement : anchor;
+  let inEditable = false;
+  while (el) {
+    if (el.contentEditable === 'true') { inEditable = true; break; }
+    el = el.parentElement;
+  }
+  if (!inEditable) { hideHlBar(); return; }
+
+  SAVED_SEL = saveSelection();
+  const range = sel.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  showHlBar(rect);
+}
+
+function showHlBar(rect) {
+  const bar = document.getElementById('hlBar');
+  bar.classList.add('visible');
+  hlBarVisible = true;
+  const barW = 220;
+  let x = rect.left + rect.width/2 - barW/2;
+  let y = rect.top - 48 + window.scrollY;
+  x = Math.max(8, Math.min(x, window.innerWidth - barW - 8));
+  if (y < 8) y = rect.bottom + window.scrollY + 8;
+  bar.style.left = x + 'px';
+  bar.style.top  = y + 'px';
+}
+
+function hideHlBar() {
+  document.getElementById('hlBar').classList.remove('visible');
+  hlBarVisible = false;
+}
+
+function applyHL(color) {
+  if (!SAVED_SEL) return;
+  restoreSelection(SAVED_SEL);
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  try {
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('hiliteColor', false, color);
+  } catch(e) {
+    // fallback: wrap in mark
+    const range = sel.getRangeAt(0);
+    const mark = document.createElement('mark');
+    mark.style.background = color;
+    mark.style.color = 'inherit';
+    mark.style.borderRadius = '2px';
+    mark.style.padding = '0 1px';
+    try { range.surroundContents(mark); } catch(e2) {}
+  }
+  hideHlBar();
+  dirty();
+}
+
+function removeHL() {
+  if (!SAVED_SEL) return;
+  restoreSelection(SAVED_SEL);
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  try {
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('hiliteColor', false, 'transparent');
+    document.execCommand('removeFormat', false, null);
+  } catch(e) {}
+  // Also strip mark tags in selection
+  const range = sel.getRangeAt(0);
+  const container = range.commonAncestorContainer;
+  const root = container.nodeType === 3 ? container.parentElement : container;
+  root.querySelectorAll('mark').forEach(m => {
+    const txt = document.createTextNode(m.textContent);
+    m.replaceWith(txt);
+  });
+  hideHlBar();
+  dirty();
+}
+
+function saveSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  return {
+    startContainer: range.startContainer,
+    startOffset:    range.startOffset,
+    endContainer:   range.endContainer,
+    endOffset:      range.endOffset
+  };
+}
+
+function restoreSelection(saved) {
+  if (!saved) return;
+  try {
+    const range = document.createRange();
+    range.setStart(saved.startContainer, saved.startOffset);
+    range.setEnd(saved.endContainer, saved.endOffset);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } catch(e) {}
+}
+
+// Prevent hlBar click from clearing selection
+document.getElementById('hlBar').addEventListener('mousedown', e => e.preventDefault());
+
+// ══════════════════════════════════════════
+//  EXPORT — TXT
+// ══════════════════════════════════════════
+function expTXT() {
+  closeExp();
+  const s = DB.get(CUR_ID); if (!s) return;
+  const d = s.data;
+  const strip = html => {
+    const div = document.createElement('div');
+    div.innerHTML = html || '';
+    return div.textContent || '';
+  };
+  const L = [];
+  L.push('═══════════════════════════════');
+  L.push('  ' + s.title.toUpperCase());
+  L.push('  YouTube Script — 4-Step Framework');
+  L.push('═══════════════════════════════\n');
+  L.push('── PRE-STEP: PACKAGING ──');
+  L.push('Idea: ' + strip(d.idea));
+  L.push('Title: ' + strip(d.title_text));
+  L.push('Thumbnail: ' + strip(d.thumbnail) + '\n');
+  L.push('── STEP 1: HOOK ──');
+  L.push('Click Confirmation:\n' + strip(d.click_confirmation));
+  L.push('Visual: ' + strip(d.visual_confirmation));
+  L.push('Curiosity Method: ' + d.curiosity_method);
+  L.push('Curiosity Lines:\n' + strip(d.curiosity_lines) + '\n');
+  L.push('── STEP 2: RESEARCH ──');
+  L.push('Method: ' + d.research_method);
+  (d.research_rows||[]).forEach((r,i) => L.push(`  ${i+1}. ${r.source} → ${r.shock}`));
+  L.push('');
+  L.push('── STEP 3: BODY ──');
+  L.push('Point Order:\n' + strip(d.point_order));
+  (d.paragraphs||[]).forEach((p,i) => {
+    L.push(`\nParagraph ${i+1} [${p.unique?'UNIQUE':'NORMAL'}]`);
+    L.push('  Context: ' + strip(p.context));
+    L.push('  Detail: ' + strip(p.detail));
+    L.push('  Challenge: ' + strip(p.challenge));
+    L.push('  Climax: ' + strip(p.climax));
+  });
+  L.push('\nSub-hook 1: ' + strip(d.subhook1));
+  L.push('Sub-hook 2: ' + strip(d.subhook2));
+  L.push('Pattern Interrupts: ' + strip(d.pattern_interrupts) + '\n');
+  L.push('── STEP 4: OUTRO ──');
+  L.push('Summary:\n' + strip(d.summary));
+  L.push('Loop Trap: ' + strip(d.loop_gap));
+  L.push('Next Video: ' + d.next_video);
+
+  dlBlob(new Blob([L.join('\n')], {type:'text/plain'}), s.title + '.txt');
+  toast('📃 TXT exported');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT — JSON
+// ══════════════════════════════════════════
+function expJSON() {
+  closeExp();
+  const s = DB.get(CUR_ID); if (!s) return;
+  dlBlob(new Blob([JSON.stringify(s,null,2)], {type:'application/json'}), s.title + '.json');
+  toast('🗂️ JSON exported');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT — PDF
+// ══════════════════════════════════════════
+function expPDF() {
+  closeExp();
+  const s = DB.get(CUR_ID); if (!s) return;
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+  const d = s.data;
+  const W=210, M=16, CW=W-M*2;
+  let y = 0;
+
+  const strip = html => { const div = document.createElement('div'); div.innerHTML = html||''; return div.textContent||''; };
+
+  const np = () => { doc.addPage(); y = 16; };
+  const cy = (n=10) => { if (y+n > 278) np(); };
+
+  // Header
+  doc.setFillColor(10,10,10);
+  doc.rect(0,0,W,26,'F');
+  doc.setTextColor(244,244,244);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(16);
+  doc.text(s.title.toUpperCase(), M, 11);
+  doc.setFontSize(8);
+  doc.setTextColor(136,136,136);
+  doc.text('YouTube Script — 4-Step Framework  |  ScriptForge', M, 19);
+  doc.setTextColor(200,200,200);
+  doc.text(fmtDate(s.updatedAt), W-M, 19, {align:'right'});
+  y = 32;
+
+  function secBar(txt) {
+    cy(14);
+    doc.setFillColor(26,26,26);
+    doc.roundedRect(M, y, CW, 8, 1.5, 1.5, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(9.5);
+    doc.text('  ' + txt, M+2, y+5.8);
+    y += 12;
+  }
+
+  function subLbl(txt) {
+    cy(9);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8);
+    doc.setTextColor(100,100,100);
+    doc.text(txt.toUpperCase(), M, y);
+    y += 4;
+  }
+
+  function bodyT(txt) {
+    if (!txt) { y+=2; return; }
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(30,30,30);
+    const lines = doc.splitTextToSize(txt, CW);
+    cy(lines.length*5+3);
+    doc.text(lines, M, y);
+    y += lines.length*5+3;
+  }
+
+  function fRow(lbl, val) {
+    cy(12);
+    doc.setFillColor(244,244,244);
+    doc.roundedRect(M, y, 44, 7, 1, 1, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8);
+    doc.setTextColor(80,80,80);
+    doc.text(lbl, M+2, y+5);
+    const vLines = doc.splitTextToSize(val||'—', CW-48);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(20,20,20);
+    doc.setFontSize(9.5);
+    doc.text(vLines[0]||'—', M+48, y+5);
+    y += 10;
+  }
+
+  secBar('PRE-STEP — PACKAGING');
+  fRow('Idea', strip(d.idea));
+  fRow('Title', strip(d.title_text));
+  fRow('Thumbnail', strip(d.thumbnail));
+  y+=3;
+
+  secBar('STEP 1 — HOOK');
+  subLbl('Click Confirmation');
+  bodyT(strip(d.click_confirmation));
+  subLbl('Visual');
+  bodyT(strip(d.visual_confirmation));
+  subLbl('Curiosity Method');
+  bodyT(d.curiosity_method);
+  subLbl('Curiosity Lines');
+  bodyT(strip(d.curiosity_lines));
+  y+=2;
+
+  secBar('STEP 2 — RESEARCH');
+  fRow('Method', d.research_method);
+  subLbl('Sources');
+  (d.research_rows||[]).forEach((r,i) => {
+    cy(8);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(30,30,30);
+    const txt = `${i+1}. ${r.source||'—'}  →  ${r.shock||'—'}`;
+    const ls = doc.splitTextToSize(txt, CW-4);
+    doc.text(ls, M+3, y);
+    y += ls.length*5+2;
+  });
+  y+=2;
+
+  secBar('STEP 3 — BODY');
+  subLbl('Point Order / Framing');
+  bodyT(strip(d.point_order));
+  subLbl('Paragraphs');
+  (d.paragraphs||[]).forEach((p,i) => {
+    cy(38);
+    doc.setFillColor(234,234,234);
+    doc.roundedRect(M, y, CW, 6, 1, 1, 'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(30,30,30);
+    doc.text(`PARAGRAPH ${i+1}  [${p.unique?'UNIQUE':'NORMAL'}]`, M+3, y+4.2);
+    y += 9;
+    ['Context','Detail','Challenge','Climax'].forEach(k => {
+      const val = strip(p[k.toLowerCase()]);
+      if (val) fRow(k, val);
+    });
+    y+=2;
+  });
+  subLbl('Sub-hook 1');
+  bodyT(strip(d.subhook1));
+  subLbl('Sub-hook 2');
+  bodyT(strip(d.subhook2));
+  subLbl('Pattern Interrupts');
+  bodyT(strip(d.pattern_interrupts));
+
+  secBar('STEP 4 — OUTRO');
+  subLbl('Summary');
+  bodyT(strip(d.summary));
+  subLbl('Loop Trap');
+  bodyT(strip(d.loop_gap));
+  fRow('Next Video', strip(d.next_video));
+
+  doc.save(s.title + '.pdf');
+  toast('📄 PDF exported');
+}
+
+// ══════════════════════════════════════════
+//  EXPORT — DOCX
+// ══════════════════════════════════════════
+function expDOCX() {
+  closeExp();
+  const s = DB.get(CUR_ID); if (!s) return;
+  const d = s.data;
+
+  const xe = str => (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const strip = html => { const div = document.createElement('div'); div.innerHTML = html||''; return div.textContent||''; };
+
+  function par(txt, {bold=false, sz=22, clr='111111', space=120, shade=''} = {}) {
+    const sd = shade ? `<w:shd w:val="clear" w:fill="${shade}"/>` : '';
+    return `<w:p><w:pPr><w:spacing w:after="${space}"/>${sd}</w:pPr>
+    <w:r><w:rPr>${bold?'<w:b/>':''}<w:sz w:val="${sz}"/><w:color w:val="${clr}"/></w:rPr>
+    <w:t xml:space="preserve">${xe(txt)}</w:t></w:r></w:p>`;
+  }
+
+  function sec(txt) {
+    return `<w:p><w:pPr><w:spacing w:before="200" w:after="80"/><w:shd w:val="clear" w:fill="0A0A0A"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:sz w:val="22"/><w:color w:val="FFFFFF"/></w:rPr>
+    <w:t xml:space="preserve">  ${xe(txt)}  </w:t></w:r></w:p>`;
+  }
+
+  function lf(lbl, val) {
+    return `<w:p><w:pPr><w:spacing w:after="80"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:sz w:val="19"/><w:color w:val="333333"/></w:rPr><w:t xml:space="preserve">${xe(lbl)}: </w:t></w:r>
+    <w:r><w:rPr><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${xe(val||'—')}</w:t></w:r></w:p>`;
+  }
+
+  function body(txt) {
+    if (!txt) return '';
+    return (txt||'').split('\n').filter(l=>l.trim()).map(l =>
+      `<w:p><w:pPr><w:ind w:left="200"/><w:spacing w:after="60"/></w:pPr>
+       <w:r><w:rPr><w:sz w:val="20"/><w:color w:val="222222"/></w:rPr><w:t>${xe(l)}</w:t></w:r></w:p>`
+    ).join('');
+  }
+
+  let c = '';
+  c += par(s.title.toUpperCase(), {bold:true, sz:38, clr:'0A0A0A', space:80, shade:'F0F0F0'});
+  c += par('YouTube Script — 4-Step Framework  |  ScriptForge', {sz:17, clr:'888888', space:200});
+  c += sec('PRE-STEP — PACKAGING');
+  c += lf('Idea', strip(d.idea));
+  c += lf('Title', strip(d.title_text));
+  c += lf('Thumbnail', strip(d.thumbnail));
+  c += sec('STEP 1 — HOOK');
+  c += lf('Click Confirmation', strip(d.click_confirmation));
+  c += lf('Visual', strip(d.visual_confirmation));
+  c += lf('Curiosity Method', d.curiosity_method);
+  c += body(strip(d.curiosity_lines));
+  c += sec('STEP 2 — RESEARCH');
+  c += lf('Method', d.research_method);
+  (d.research_rows||[]).forEach((r,i) => c += lf(`${i+1}. ${r.source}`, r.shock));
+  c += sec('STEP 3 — BODY');
+  c += body(strip(d.point_order));
+  (d.paragraphs||[]).forEach((p,i) => {
+    c += `<w:p><w:pPr><w:spacing w:before="100" w:after="60"/><w:shd w:val="clear" w:fill="E8E8E8"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:sz w:val="19"/><w:color w:val="1A1A1A"/></w:rPr>
+    <w:t xml:space="preserve">  PARAGRAPH ${i+1}  [${p.unique?'UNIQUE':'NORMAL'}]  </w:t></w:r></w:p>`;
+    ['Context','Detail','Challenge','Climax'].forEach(k => c += lf(k, strip(p[k.toLowerCase()])));
+  });
+  c += lf('Sub-hook 1', strip(d.subhook1));
+  c += lf('Sub-hook 2', strip(d.subhook2));
+  c += lf('Pattern Interrupts', strip(d.pattern_interrupts));
+  c += sec('STEP 4 — OUTRO');
+  c += body(strip(d.summary));
+  c += lf('Loop Trap', strip(d.loop_gap));
+  c += lf('Next Video', d.next_video);
+
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:body>${c}
+<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1440" w:bottom="1080" w:left="1440"/></w:sectPr>
+</w:body></w:document>`;
+
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+
+  const rrels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', ct);
+  zip.file('_rels/.rels', rrels);
+  zip.file('word/document.xml', xml);
+  zip.file('word/_rels/document.xml.rels', rels);
+  zip.file('word/styles.xml', styles);
+  zip.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
+    .then(b => { dlBlob(b, s.title+'.docx'); toast('📝 DOCX exported'); });
+}
+
+function closeExp() {
+  const m = document.getElementById('exportMenu');
+  if (m) m.classList.remove('open');
+}
+
+// ══════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════
+function dlBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function getVal(id)      { const el = document.getElementById(id); return el ? el.value : ''; }
+function setVal(id, v)   { const el = document.getElementById(id); if (el) el.value = v || ''; }
+function getHtml(id)     { const el = document.getElementById(id); return el ? el.innerHTML : ''; }
+function setHtml(id, v)  { const el = document.getElementById(id); if (el) el.innerHTML = v || ''; }
+function esc(s)          { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(iso)    { return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+showDash();
+</script>
+</body>
+</html>
